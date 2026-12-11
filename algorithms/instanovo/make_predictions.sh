@@ -10,10 +10,15 @@ while IFS='=' read -r key value; do
     export "$key"="$value"
 done <<< "$DSET_TAGS"
 
-# Run de novo algorithm on the input data
-# python -m instanovo.transformer.predict data_path="$1/*.mgf" model_path="/algo/instanovo_extended.ckpt" denovo=True output_path=denovo_outputs.csv 
-# TODO: add refinement? (takes long)
-instanovo predict --data-path="$1/*.mgf" --instanovo-model="/algo/instanovo-v1.2.0.ckpt" --denovo --no-refinement --output-path=/algo/denovo_outputs.csv batch_size=64 num_workers=4 fp16=false
+# Run de novo algorithm on the input data.
+# The three InstaNovo 1.3.0 seeds predict as an ensemble with knapsack beam search (10 beams).
+# Everything else keeps the 1.3.0 defaults.
+CKPT_DIR=/algo/checkpoints
+instanovo predict --data-path="$1/*.mgf" --output-path=/algo/denovo_outputs.csv --denovo \
+    --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed102.ckpt" \
+    --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed101.ckpt" \
+    --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed103.ckpt" \
+    num_beams=10 use_knapsack=true
 
 # Convert predictions to the general output format
 python output_mapper.py --output_path=/algo/denovo_outputs.csv
