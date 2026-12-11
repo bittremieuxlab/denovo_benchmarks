@@ -11,14 +11,13 @@ while IFS='=' read -r key value; do
 done <<< "$DSET_TAGS"
 
 # Run de novo algorithm on the input data.
-# The three InstaNovo 1.3.0 seeds predict as an ensemble with knapsack beam search (10 beams),
-# and InstaNovo+ refines the predictions. Everything else keeps the 1.3.0 defaults.
+# The three InstaNovo 1.3.0 seeds predict as an ensemble with knapsack beam search (10 beams).
+# Everything else keeps the 1.3.0 defaults.
 CKPT_DIR=/algo/checkpoints
 instanovo predict --data-path="$1/*.mgf" --output-path=/algo/denovo_outputs.csv --denovo \
     --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed102.ckpt" \
     --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed101.ckpt" \
     --instanovo-model="$CKPT_DIR/instanovo-v1.3.0-seed103.ckpt" \
-    --with-refinement --instanovo-plus-model="$CKPT_DIR/instanovoplus-v1.3.0-alpha.ckpt" \
     num_beams=10 use_knapsack=true
 
 # Convert predictions to the general output format

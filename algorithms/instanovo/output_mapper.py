@@ -16,9 +16,19 @@ class OutputMapper(OutputMapperBase):
     modifications before a dash, e.g. `[UNIMOD:5][UNIMOD:385]-PEPTIDE`.
     The sequences need no change.
 
-    With refinement, InstaNovo+ writes the final sequence and scores whole sequences only,
-    so there are no per-residue scores. `format_output` gives every token the peptide score.
+    `token_log_probs` holds the log probability of each token from the N-terminus,
+    written as a Python list, e.g. `[-0.1, -0.2]`. A token is a residue with its
+    modifications, or a whole N-terminal group such as `[UNIMOD:5][UNIMOD:385]-`,
+    which is how the evaluation counts tokens.
     """
+
+    def format_scores(self, token_log_probs):
+        """Convert the list of per-token log probabilities to per-token probabilities."""
+        log_probs = [float(x) for x in token_log_probs.strip("[]").split(",")]
+        return self._format_scores(np.exp(log_probs))
+
+    def format_sequence_and_scores(self, sequence, aa_scores):
+        return self.format_sequence(sequence), self.format_scores(aa_scores)
 
 
 parser = argparse.ArgumentParser()
@@ -39,13 +49,11 @@ output_data["spectrum_id"] = (
     output_data["experiment_name"].astype(str) + ":" + output_data["spectrum_index"].astype(str)
 )
 
-# `log_probs` is the transformer's log probability of the reported (refined) sequence
 output_data["score"] = output_data["log_probs"].apply(np.exp)
-output_data = output_data.rename(columns={"predictions": "sequence"})
+output_data = output_data.rename(columns={"predictions": "sequence", "token_log_probs": "aa_scores"})
 
-# Select only the necessary columns. Without an `aa_scores` column,
-# `format_output` repeats the peptide score once per token.
-output_data = output_data[["sequence", "score", "spectrum_id"]]
+# Select only the necessary columns
+output_data = output_data[["sequence", "score", "aa_scores", "spectrum_id"]]
 
 # Transform data to the common output format
 output_mapper = OutputMapper()
