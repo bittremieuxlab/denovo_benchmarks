@@ -1,0 +1,5 @@
+- container_version: "0.0.3"
+  date: "2026-12-28"
+  repo_commit: "53422da"
+  notes: "AlphaNovo 0.0.3 with the MannLabs/alphanovo weights from Hugging Face (revision cf86cb6). Full vocabulary, 2 beams per decoder, 50 ppm precursor tolerance. The first candidate of the beam search is reported with the score of the confidence head."
+  upstream_ref: "pip: alphanovo==0.0.3"

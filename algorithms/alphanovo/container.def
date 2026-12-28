@@ -1,0 +1,21 @@
+Bootstrap: docker
+From: python@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+
+%environment
+    export PYTHONNOUSERSITE=1
+
+%files
+    algorithms/alphanovo/make_predictions.sh /algo/make_predictions.sh
+    algorithms/alphanovo/output_mapper.py /algo/output_mapper.py
+    algorithms/alphanovo/constraints.txt /algo/constraints.txt
+    algorithms/base /algo/base
+
+%post
+    PIP_CONSTRAINT=/algo/constraints.txt pip install --no-cache-dir "alphanovo==0.0.3"
+    curl -fsSL -o /algo/alphanovo.ckpt \
+        "https://huggingface.co/MannLabs/alphanovo/resolve/cf86cb605d4497d0f0ad978373215d25d3b3b799/alphanovo.ckpt"
+    echo "17c32a0f4c535d97bf58b5e25749ad34e6636b5fda5ac56b0b23a3103d9a1a57  /algo/alphanovo.ckpt" | sha256sum -c -
+    chmod +x /algo/make_predictions.sh
+
+%runscript
+    cd /algo && ./make_predictions.sh data
